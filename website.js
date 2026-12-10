@@ -12,7 +12,24 @@
   }).join('');
   const renderTree = () => { const el = document.getElementById('bookmark-tree'); el.innerHTML = renderBranch(state.root.children || []); el.querySelectorAll('[data-folder]').forEach(btn => btn.onclick = () => { const folder = folders(state.root).find(f => f.id === btn.dataset.folder); state.folder = folder; state.expanded.add(folder.id); render(); }); };
   const renderCards = () => { const el = document.getElementById('bookmark-sites'); const q = state.query.toLowerCase(); const results = q ? folders(state.root).flatMap(f => (f.children || []).filter(c => c.url && `${c.title} ${c.url} ${f.title}`.toLowerCase().includes(q)).map(c => ({ ...c, folder: f.title }))) : (state.folder.children || []).filter(c => c.url).map(c => ({ ...c, folder: state.folder.title })); el.innerHTML = `<div class="section-heading"><div><div class="eyebrow">ERIC-HART WORKSPACE</div><h1>${esc(q ? '搜索结果' : state.folder.title)}</h1><p>${results.length} 个公开书签 · 多级导航工作区</p></div><div class="result-pill">${results.length}<span> LINKS</span></div></div><div class="bookmark-grid">${results.map(c => `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" class="bookmark-card"><div class="card-glow"></div><div class="card-top"><img src="${icon(c.url)}" alt=""><span class="card-arrow">↗</span></div><h2>${esc(c.title)}</h2><p class="card-domain">${esc(new URL(c.url).hostname)}</p><p class="card-folder">${esc(c.folder)}</p></a>`).join('')}</div>`; };
-  const render = () => { renderTree(); renderCards(); };
+  const bind3d = () => {
+    const stage = document.querySelector('#bookmark-sites');
+    if (!stage || stage.dataset.motionBound) return;
+    stage.dataset.motionBound = 'true';
+    stage.addEventListener('pointermove', event => {
+      stage.querySelectorAll('.bookmark-card').forEach(card => {
+        const box = card.getBoundingClientRect();
+        const x = (event.clientX - box.left) / box.width - .5;
+        const y = (event.clientY - box.top) / box.height - .5;
+        if (Math.abs(x) < .8 && Math.abs(y) < .8) {
+          card.style.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`);
+          card.style.setProperty('--ry', `${(x * 9).toFixed(2)}deg`);
+        }
+      });
+    });
+    stage.addEventListener('pointerleave', () => stage.querySelectorAll('.bookmark-card').forEach(card => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); }));
+  };
+  const render = () => { renderTree(); renderCards(); bind3d(); };
   const previewData = { id: 'preview-root', title: 'Eric-Hart WorkSpace', children: [
     { id: 'preview-ai', title: 'AI 与自动化', children: [
       { id: 'preview-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com/' },
