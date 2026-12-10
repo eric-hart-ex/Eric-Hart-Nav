@@ -13,5 +13,20 @@
   const renderTree = () => { const el = document.getElementById('bookmark-tree'); el.innerHTML = renderBranch(state.root.children || []); el.querySelectorAll('[data-folder]').forEach(btn => btn.onclick = () => { const folder = folders(state.root).find(f => f.id === btn.dataset.folder); state.folder = folder; state.expanded.add(folder.id); render(); }); };
   const renderCards = () => { const el = document.getElementById('bookmark-sites'); const q = state.query.toLowerCase(); const results = q ? folders(state.root).flatMap(f => (f.children || []).filter(c => c.url && `${c.title} ${c.url} ${f.title}`.toLowerCase().includes(q)).map(c => ({ ...c, folder: f.title }))) : (state.folder.children || []).filter(c => c.url).map(c => ({ ...c, folder: state.folder.title })); el.innerHTML = `<div class="section-heading"><div><div class="eyebrow">ERIC-HART WORKSPACE</div><h1>${esc(q ? '搜索结果' : state.folder.title)}</h1><p>${results.length} 个公开书签 · 多级导航工作区</p></div><div class="result-pill">${results.length}<span> LINKS</span></div></div><div class="bookmark-grid">${results.map(c => `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" class="bookmark-card"><div class="card-glow"></div><div class="card-top"><img src="${icon(c.url)}" alt=""><span class="card-arrow">↗</span></div><h2>${esc(c.title)}</h2><p class="card-domain">${esc(new URL(c.url).hostname)}</p><p class="card-folder">${esc(c.folder)}</p></a>`).join('')}</div>`; };
   const render = () => { renderTree(); renderCards(); };
-  document.addEventListener('DOMContentLoaded', async () => { document.getElementById('ai-search-btn')?.remove(); document.getElementById('ai-settings-modal')?.remove(); const res = await fetch('data/bookmarks.json'); state.root = await res.json(); state.folder = firstFolder(state.root); state.expanded.add(state.folder.id); render(); const search = document.getElementById('search-input'); search.placeholder = '搜索公开书签…'; search.oninput = e => { state.query = e.target.value; renderCards(); }; });
+  const previewData = { id: 'preview-root', title: 'Eric-Hart WorkSpace', children: [
+    { id: 'preview-ai', title: 'AI 与自动化', children: [
+      { id: 'preview-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com/' },
+      { id: 'preview-gemini', title: 'Google Gemini', url: 'https://gemini.google.com/' },
+      { id: 'preview-n8n', title: 'n8n Workflow Automation', url: 'https://n8n.io/' }
+    ] },
+    { id: 'preview-design', title: '设计素材', children: [
+      { id: 'preview-figma', title: 'Figma', url: 'https://www.figma.com/' },
+      { id: 'preview-canva', title: 'Canva', url: 'https://www.canva.com/' }
+    ] },
+    { id: 'preview-open', title: '我的公开项目', children: [
+      { id: 'preview-github', title: 'GitHub', url: 'https://github.com/' },
+      { id: 'preview-pages', title: 'GitHub Pages', url: 'https://pages.github.com/' }
+    ] }
+  ] };
+  document.addEventListener('DOMContentLoaded', async () => { document.getElementById('ai-search-btn')?.remove(); document.getElementById('ai-settings-modal')?.remove(); try { const res = await fetch('data/bookmarks.json'); if (!res.ok) throw new Error('bookmark data unavailable'); state.root = await res.json(); } catch { state.root = previewData; document.body.classList.add('preview-mode'); } state.folder = firstFolder(state.root); state.expanded.add(state.folder.id); render(); const search = document.getElementById('search-input'); search.placeholder = '搜索公开书签…'; search.oninput = e => { state.query = e.target.value; renderCards(); }; });
 })();
