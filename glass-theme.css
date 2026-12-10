@@ -12,6 +12,33 @@ html.dark .container>aside{background:rgba(8,18,34,.3)!important;border-right-co
 #breadcrumbs{color:#dbe7ff!important}.section-heading h1{color:#f5f8ff}.section-heading p{color:#d5e0f3}.section-heading .result-pill{color:#d9d2ff;background:rgba(104,87,232,.28)}
 @media(max-width:900px){#bookmark-sites{padding:30px 24px!important}.bookmark-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}@media(max-width:600px){#bookmark-sites{padding:24px 16px!important}.bookmark-grid{grid-template-columns:1fr}.section-heading h1{font-size:28px}}
 
+@media(max-width:700px){
+  body{min-width:0!important;height:auto!important;min-height:100vh;overflow-x:hidden!important;overflow-y:auto!important}
+  .container{display:block!important;width:100%!important;max-width:none!important;height:auto!important;min-height:100vh;overflow:visible!important;margin:0!important}
+  .container>aside{width:100%!important;height:auto!important;max-height:42vh;min-height:0;border-right:0;border-bottom:1px solid rgba(255,255,255,.35);overflow:hidden}
+  .container>aside>div:first-child{padding:18px 20px 12px!important}
+  .container>aside h1{font-size:1rem!important;gap:10px!important}
+  .container>aside h1 svg{width:30px!important;height:30px!important}
+  #bookmark-tree{max-height:calc(42vh - 76px);padding:8px 8px 12px!important;overflow-y:auto!important}
+  .bookmark-folder-item{width:calc(100% - 12px);margin:4px 6px;min-height:40px;padding-top:8px;padding-bottom:8px}
+  .tree-children{margin-left:22px}
+  main{min-height:58vh!important;width:100%!important}
+  main>header{position:sticky!important;top:0;z-index:20}
+  main>header>div{padding:10px 14px!important;gap:8px!important}
+  #breadcrumbs{font-size:12px!important;min-width:0}
+  main>header .relative.group{width:min(54vw,250px)!important}
+  #search-input{font-size:12px!important;padding-left:30px!important;padding-right:10px!important}
+  #theme-toggle{padding:7px!important}
+  #bookmark-sites{padding:26px 14px 36px!important;min-height:58vh}
+  .section-heading{align-items:flex-start;flex-direction:column;gap:16px;margin-bottom:22px}
+  .section-heading h1{font-size:27px;line-height:1.15;word-break:break-word}
+  .section-heading p{font-size:12px;line-height:1.6}
+  .result-pill{align-self:flex-end;padding:8px 13px}
+  .bookmark-grid{grid-template-columns:1fr!important;gap:15px!important}
+  .bookmark-card{min-height:178px;padding:18px;border-radius:20px}
+  .bookmark-card h2{font-size:17px;margin-top:20px}
+}
+
 /* 3D bookmark space */
 #bookmark-sites{perspective:1400px;isolation:isolate;position:relative}
 #bookmark-sites::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 76% 18%,rgba(126,107,255,.16),transparent 25%),radial-gradient(circle at 20% 75%,rgba(70,210,226,.13),transparent 28%);z-index:-1}
