@@ -1,8 +1,8 @@
 {
-  "name": "bookmarknav",
+  "name": "eric-hart-workspace",
   "version": "1.1.6",
   "main": "script.js",
-  "description": "A Chrome extension that replaces the default new tab page with a bookmark navigation dashboard.",
+  "description": "A static personal bookmark navigation website for Eric-Hart WorkSpace.",
   "author": "atay123",
   "repository": {
     "type": "git",
