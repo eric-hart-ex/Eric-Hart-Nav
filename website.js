@@ -46,6 +46,17 @@
     ] }
   ] };
   document.addEventListener('DOMContentLoaded', async () => {
+    const mobileMenu = document.createElement('button');
+    mobileMenu.className = 'mobile-menu-toggle';
+    mobileMenu.type = 'button';
+    mobileMenu.setAttribute('aria-label', '打开书签分类');
+    mobileMenu.innerHTML = '☰';
+    document.body.appendChild(mobileMenu);
+    mobileMenu.addEventListener('click', () => document.body.classList.toggle('sidebar-open'));
+    document.querySelector('.container>aside')?.addEventListener('click', event => { if (event.target.closest('[data-folder]')) document.body.classList.remove('sidebar-open'); });
+    const cmsLink = document.createElement('a');
+    cmsLink.href = 'admin.html'; cmsLink.className = 'cms-link'; cmsLink.textContent = 'CMS'; cmsLink.title = '打开书签内容管理中心';
+    document.querySelector('main>header>div')?.appendChild(cmsLink);
     document.getElementById('ai-search-btn')?.remove();
     document.getElementById('ai-settings-btn')?.remove();
     document.getElementById('ai-settings-modal')?.remove();
