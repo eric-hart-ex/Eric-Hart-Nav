@@ -9,7 +9,7 @@
     : '<form id="login-form" class="login-card"><span class="eyebrow">ERIC-HART WORKSPACE</span><h1>CMS 登录</h1><p>登录后管理并同步你的书签。</p><label>邮箱<input id="login-email" type="email" autocomplete="email" required></label><label>密码<input id="login-password" type="password" autocomplete="current-password" required></label><button class="button primary" type="submit">登录 Supabase</button><span id="login-status" class="login-status"></span></form>';
   document.body.prepend(gate);
   const style = document.createElement('style');
-  style.textContent = '.auth-gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(3,10,20,.82);backdrop-filter:blur(16px)}.auth-gate.hidden{display:none}.login-card{width:min(420px,100%);display:grid;gap:14px;padding:30px;border:1px solid rgba(255,255,255,.18);border-radius:24px;background:rgba(13,27,48,.94);box-shadow:0 20px 70px rgba(0,0,0,.4)}.login-card h1{margin:4px 0 0}.login-card p{margin:0 0 8px}.login-card label{display:grid;gap:7px;color:#aebbd0}.login-card input{border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(0,0,0,.2);color:#fff;padding:12px 13px;font:inherit}.login-status{min-height:20px;color:#ffb5c3;font-size:13px}.bookmark.dragging{opacity:.35;outline:2px solid #a89cff}.bookmark.drop-target{outline:2px dashed #7d68f2;transform:scale(1.02)}';
+  style.textContent = '.auth-gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(3,10,20,.82);backdrop-filter:blur(16px)}.auth-gate.hidden{display:none}.login-card{width:min(420px,100%);display:grid;gap:14px;padding:30px;border:1px solid rgba(255,255,255,.18);border-radius:24px;background:rgba(13,27,48,.94);box-shadow:0 20px 70px rgba(0,0,0,.4)}.login-card h1{margin:4px 0 0}.login-card p{margin:0 0 8px}.login-card label{display:grid;gap:7px;color:#aebbd0}.login-card input{border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(0,0,0,.2);color:#fff;padding:12px 13px;font:inherit}.login-status{min-height:20px;color:#ffb5c3;font-size:13px}.folder-row{display:flex;align-items:center;gap:4px}.folder-row .folder{flex:1}.folder-delete{border:0;background:transparent;color:#ffb5c3;border-radius:8px;padding:6px 8px;cursor:pointer;font-size:16px}.folder-delete:hover{background:rgba(255,181,195,.15)}.bookmark.dragging{opacity:.35;outline:2px solid #a89cff}.bookmark.drop-target{outline:2px dashed #7d68f2;transform:scale(1.02)}';
   document.head.append(style);
 
   let root = {id:'root',title:'Eric-Hart WorkSpace',children:[]};
@@ -17,6 +17,7 @@
   const pendingDeletes = new Set();
   const uid = () => `cms-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
   const allFolders = n => [n,...(n.children||[]).filter(x=>x.children).flatMap(allFolders)];
+  const subtreeIds = n => [n.id,...(n.children||[]).flatMap(subtreeIds)];
   const folderCount = f => (f.children||[]).filter(x=>x.url).length;
   const setStatus = s => $('status').textContent = s;
   const setAuth = value => { session=value; gate.classList.toggle('hidden',!!value); };
@@ -29,8 +30,9 @@
   };
   const syncDraft = async () => { if(!session){setStatus('请先登录 CMS');return;} await persist(); };
   const drawFolders = () => {
-    $('folder-tree').innerHTML = allFolders(root).map(f=>`<button class="folder ${selected?.id===f.id?'active':''}" data-id="${f.id}">▣ ${esc(f.title)}<small>${folderCount(f)}</small></button>`).join('');
+    $('folder-tree').innerHTML = allFolders(root).map(f=>`<div class="folder-row"><button class="folder ${selected?.id===f.id?'active':''}" data-id="${f.id}">▣ ${esc(f.title)}<small>${folderCount(f)}</small></button>${f.id==='root'?'':`<button class="folder-delete" data-delete-folder="${f.id}" title="删除分类及其内容">×</button>`}</div>`).join('');
     $('folder-tree').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{selected=allFolders(root).find(f=>f.id===b.dataset.id);draw();});
+    $('folder-tree').querySelectorAll('[data-delete-folder]').forEach(b=>b.onclick=async()=>{const folder=allFolders(root).find(f=>f.id===b.dataset.deleteFolder);if(!folder)return;if(!confirm(`确定删除分类“${folder.title}”及其全部内容吗？`))return;subtreeIds(folder).forEach(id=>pendingDeletes.add(id));const parent=allFolders(root).find(f=>(f.children||[]).some(x=>x.id===folder.id));if(parent)parent.children=parent.children.filter(x=>x.id!==folder.id);selected=parent||root;await persist();draw();});
   };
   const reorder = async (fromId,toId) => {
     if(!selected || fromId===toId)return;
@@ -64,3 +66,4 @@
   $('login-form').onsubmit=async e=>{e.preventDefault();$('login-status').textContent=recoveryMode?'保存中…':'登录中…';try{if(recoveryMode){if($('login-password').value!==$('login-password-confirm').value)throw new Error('两次输入的密码不一致');const r=await window.bookmarkApi.updatePassword($('login-password').value);if(r.error)throw r.error;history.replaceState(null,'',location.pathname);setAuth(await window.bookmarkApi.getSession());$('login-status').textContent='密码已更新';}else{const r=await window.bookmarkApi.signIn($('login-email').value.trim(),$('login-password').value);if(r.error)throw r.error;setAuth({user:r.data.user});$('login-password').value='';$('login-status').textContent='';await loadCurrent();}}catch(err){$('login-status').textContent=err.message||'操作失败，请稍后重试';}};
   (async()=>{session=await window.bookmarkApi.getSession();setAuth(session);if(session)await loadCurrent();else{restore();selected=allFolders(root)[0]||root;draw();setStatus('请登录后同步云端');}})();
 })();
+
