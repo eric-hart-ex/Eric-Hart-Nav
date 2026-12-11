@@ -7,9 +7,10 @@
   window.bookmarkApi = {
     available:!!client,
     async load(){ if(!client)return null; const {data,error}=await client.from('bookmarks').select('*').order('sort_order'); if(error||!data?.length)return null; return inflate(data); },
-    async replaceTree(root){ if(!client)throw new Error('Supabase 未连接'); const rows=flatten(root); const {data:existing,error:readError}=await client.from('bookmarks').select('id'); if(readError)throw readError; const ids=new Set(rows.map(r=>r.id)); const removed=(existing||[]).map(r=>r.id).filter(id=>!ids.has(id)); if(removed.length){const {error}=await client.from('bookmarks').delete().in('id',removed);if(error)throw error;} if(rows.length){const {error}=await client.from('bookmarks').upsert(rows,{onConflict:'id'});if(error)throw error;} },
+    async replaceTree(root,removedIds=[]){ if(!client)throw new Error('Supabase 未连接'); const rows=flatten(root); if(removedIds.length){const {error}=await client.from('bookmarks').delete().in('id',removedIds);if(error)throw error;} if(rows.length){const {error}=await client.from('bookmarks').upsert(rows,{onConflict:'id'});if(error)throw error;} },
     async getSession(){ if(!client)return null; const {data}=await client.auth.getSession(); return data.session; },
     async signIn(email,password){ if(!client)throw new Error('Supabase 未连接'); return client.auth.signInWithPassword({email,password}); },
+    async updatePassword(password){ if(!client)throw new Error('Supabase 未连接'); return client.auth.updateUser({password}); },
     async signOut(){ if(client)return client.auth.signOut(); },
     onAuthStateChange(callback){ return client?.auth.onAuthStateChange(callback); }
   };
