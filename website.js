@@ -69,7 +69,7 @@
     };
     setTheme(localStorage.getItem('color-theme') || 'light');
     themeButton?.addEventListener('click', () => setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark'));
-    try { const res = await fetch('data/bookmarks.json'); if (!res.ok) throw new Error('bookmark data unavailable'); state.root = await res.json(); }
+    try { state.root = await window.bookmarkApi?.load(); if (!state.root) { const res = await fetch('data/bookmarks.json'); if (!res.ok) throw new Error('bookmark data unavailable'); state.root = await res.json(); } }
     catch { state.root = previewData; document.body.classList.add('preview-mode'); }
     state.folder = firstFolder(state.root); state.expanded.add(state.folder.id); render();
     const search = document.getElementById('search-input'); search.placeholder = '搜索公开书签…'; search.oninput = e => { state.query = e.target.value; renderCards(); };
