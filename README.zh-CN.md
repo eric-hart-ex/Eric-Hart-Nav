@@ -16,7 +16,7 @@ Eric-Hart WorkSpace 现在是一个独立的静态个人书签网站，不再是
 node tools/import-bookmarks.js path/to/bookmarks.html
 ```
 
-工具会生成 `data/bookmarks.json` 和 `data/exclusions.json`。登录页、后台、订阅地址、本地地址及疑似凭据链接不会进入公开网站。
+工具会生成 `data/bookmarks.json`，只在终端显示过滤数量，不生成过滤明细报告。登录页、后台、订阅地址、本地地址及疑似凭据链接不会进入公开网站。
 
 ## 许可证
 

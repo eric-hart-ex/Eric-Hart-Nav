@@ -17,3 +17,6 @@ tmp/
 # Environment variables
 .env
 .env.local
+
+# Legacy local bookmark import report
+/data/exclusions.json

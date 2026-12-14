@@ -19,7 +19,7 @@ The site loads `data/bookmarks.json`, so serve the repository with any static fi
 node tools/import-bookmarks.js path/to/bookmarks.html
 ```
 
-The helper writes `data/bookmarks.json` and `data/exclusions.json`. Login pages, dashboards, subscription links, local addresses, and possible credential-bearing URLs are excluded from the public dataset.
+The helper writes `data/bookmarks.json` and prints only the number of excluded bookmarks. It does not write an exclusions report. Login pages, dashboards, subscription links, local addresses, and possible credential-bearing URLs are excluded from the public dataset.
 
 ## License
 
