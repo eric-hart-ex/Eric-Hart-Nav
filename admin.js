@@ -30,7 +30,8 @@
   };
   const syncDraft = async () => { if(!session){setStatus('请先登录 CMS');return;} await persist(); };
   const drawFolders = () => {
-    $('folder-tree').innerHTML = allFolders(root).map(f=>`<div class="folder-row"><button class="folder ${selected?.id===f.id?'active':''}" data-id="${f.id}">▣ ${esc(f.title)}<small>${folderCount(f)}</small></button>${f.id==='root'?'':`<button class="folder-delete" data-delete-folder="${f.id}" title="删除分类及其内容">×</button>`}</div>`).join('');
+    const folderRows = (folder, depth = 0) => [{folder, depth}, ...(folder.children || []).filter(n => n.children).flatMap(n => folderRows(n, depth + 1))];
+    $('folder-tree').innerHTML = folderRows(root).map(({folder:f,depth})=>`<div class="folder-row" style="padding-inline-start:${Math.min(depth, 7) * 12}px"><button class="folder ${selected?.id===f.id?'active':''}" data-id="${f.id}">▣ ${esc(f.title)}<small>${folderCount(f)}</small></button>${f.id==='root'?'':`<button class="folder-delete" data-delete-folder="${f.id}" title="删除分类及其内容">×</button>`}</div>`).join('');
     $('folder-tree').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{selected=allFolders(root).find(f=>f.id===b.dataset.id);draw();});
     $('folder-tree').querySelectorAll('[data-delete-folder]').forEach(b=>b.onclick=async()=>{const folder=allFolders(root).find(f=>f.id===b.dataset.deleteFolder);if(!folder)return;if(!confirm(`确定删除分类“${folder.title}”及其全部内容吗？`))return;subtreeIds(folder).forEach(id=>pendingDeletes.add(id));const parent=allFolders(root).find(f=>(f.children||[]).some(x=>x.id===folder.id));if(parent)parent.children=parent.children.filter(x=>x.id!==folder.id);selected=parent||root;await persist();draw();});
   };
@@ -62,6 +63,54 @@
   $('add-bookmark').onclick=()=>selected?openEditor():setStatus('请先选择分类'); $('search').oninput=drawList; $('load-current').onclick=loadCurrent;
   $('add-folder').onclick=async()=>{const title=prompt('请输入分类名称');if(!title)return;const parent=selected||root;parent.children=parent.children||[];parent.children.push({id:uid(),title,children:[]});selected=parent.children.at(-1);await persist();draw();};
   $('file-input').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=async()=>{try{if(file.name.toLowerCase().endsWith('.json'))root=JSON.parse(reader.result);else{const doc=new DOMParser().parseFromString(reader.result,'text/html');const parse=(dl,parent)=>{[...dl.children].forEach(el=>{if(el.tagName==='DT'){const h=el.querySelector(':scope > H3');if(h){const f={id:uid(),title:h.textContent.trim(),children:[]};parent.children.push(f);const next=el.querySelector(':scope > DL');if(next)parse(next,f);}else{const a=el.querySelector(':scope > A');if(a)parent.children.push({id:uid(),title:a.textContent.trim(),url:a.href});}}});};root={id:'root',title:'Eric-Hart WorkSpace',children:[]};const first=doc.querySelector('DL');if(first)parse(first,root);}selected=allFolders(root)[0]||root;await persist();draw();}catch{setStatus('导入失败，请检查文件格式');}};reader.readAsText(file);};
+  const overwriteInput = $('overwrite-file');
+  const downloadBackup = (tree, name) => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(tree,null,2)], {type:'application/json'}));
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const validatedTree = raw => {
+    if (!raw || raw.id !== 'root' || !Array.isArray(raw.children)) throw new Error('请选择导出的书签 JSON');
+    const ids = new Set(); let count = 0;
+    const clean = (n, depth) => {
+      if (!n || depth > 20 || typeof n.id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(n.id) || ids.has(n.id) ||
+          typeof n.title !== 'string' || !n.title.trim()) throw new Error('文件中有无效或重复的目录/书签');
+      ids.add(n.id);
+      if (Array.isArray(n.children) && !n.url) return {id:n.id,title:n.title,children:n.children.map(x=>clean(x,depth+1))};
+      if (typeof n.url !== 'string' || n.children != null || !/^https?:\/\//i.test(n.url)) throw new Error('仅允许有效的 HTTP(S) 书签');
+      const url = new URL(n.url);
+      if (url.username || url.password) throw new Error('文件有带登录信息的网址');
+      count++; return {id:n.id,title:n.title,url:n.url};
+    };
+    const tree = clean(raw, 0);
+    if (!count || ids.size > 1000) throw new Error('书签为空或超过本次导入上限');
+    return {tree,count,folders:ids.size-count-1};
+  };
+  overwriteInput.onchange = async () => {
+    const file = overwriteInput.files[0]; if (!file) return;
+    if (!session) { overwriteInput.value=''; setStatus('请先登录 CMS'); return; }
+    const controls = [...document.querySelectorAll('main button, main input')];
+    controls.forEach(el=>el.disabled=true);
+    try {
+      if (file.size > 2_000_000) throw new Error('文件过大');
+      const next = validatedTree(JSON.parse(await file.text()));
+      if (!confirm(`将用 ${next.count} 条书签、${next.folders} 个目录替换全部线上书签。旧书签会先生成备份，确认继续？`)) return;
+      setStatus('正在备份并覆盖云端书签…');
+      const installed = await window.bookmarkApi.overwriteTree(next.tree, oldTree => {
+        const name = 'bookmarks-backup-' + new Date().toISOString().replace(/[:.]/g,'-') + '.json';
+        localStorage.setItem('eric-hart-bookmarks-overwrite-backup', JSON.stringify(oldTree));
+        downloadBackup(oldTree,name);
+      });
+      root=installed; selected=root; pendingDeletes.clear();
+      localStorage.setItem('eric-hart-bookmarks-draft',JSON.stringify(root));
+      draw(); setStatus(`覆盖成功：${next.count} 条书签，${next.folders} 个目录，已核对云端`);
+    } catch (err) {
+      setStatus('未确认覆盖成功：' + (err.message || '请读取当前数据核对'));
+    } finally {
+      controls.forEach(el=>el.disabled=false);
+      overwriteInput.value='';
+    }
+  };
   $('export-data').onclick=()=>{const blob=new Blob([JSON.stringify(root,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bookmarks.json';a.click();URL.revokeObjectURL(a.href);setStatus('已导出 bookmarks.json');};
   $('login-form').onsubmit=async e=>{e.preventDefault();$('login-status').textContent=recoveryMode?'保存中…':'登录中…';try{if(recoveryMode){if($('login-password').value!==$('login-password-confirm').value)throw new Error('两次输入的密码不一致');const r=await window.bookmarkApi.updatePassword($('login-password').value);if(r.error)throw r.error;history.replaceState(null,'',location.pathname);setAuth(await window.bookmarkApi.getSession());$('login-status').textContent='密码已更新';}else{const r=await window.bookmarkApi.signIn($('login-email').value.trim(),$('login-password').value);if(r.error)throw r.error;setAuth({user:r.data.user});$('login-password').value='';$('login-status').textContent='';await loadCurrent();}}catch(err){$('login-status').textContent=err.message||'操作失败，请稍后重试';}};
   (async()=>{session=await window.bookmarkApi.getSession();setAuth(session);if(session)await loadCurrent();else{restore();selected=allFolders(root)[0]||root;draw();setStatus('请登录后同步云端');}})();
